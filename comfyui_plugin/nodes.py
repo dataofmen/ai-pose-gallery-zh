@@ -5,35 +5,58 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .routes import find_item, open_reference_image, select_costume_view
+from .routes import find_item, open_reference_image, select_costume_view, term_en, title_en
 
 if TYPE_CHECKING:
     from PIL import Image
 
-RESIZE_MODES = [
-    "原图尺寸",
-    "指定尺寸（居中裁剪）",
-    "指定尺寸（留白填充）",
-]
+RESIZE_ORIGINAL = "original size"
+RESIZE_CROP = "target size (center crop)"
+RESIZE_PAD = "target size (pad)"
+RESIZE_MODES = [RESIZE_ORIGINAL, RESIZE_CROP, RESIZE_PAD]
 
+# (中文, 英文) 合成提示词片段
 STYLE_PRESETS = {
-    "高清日系动漫": (
+    "HD anime": (
         "日系二次元动漫插画风格，精致五官，赛璐璐与厚涂结合，光影通透，高画质杰作",
         "anime illustration, cel shading and soft lighting, clean lineart, masterpiece, best quality",
     ),
-    "写实摄影人像": (
+    "photorealistic portrait": (
         "电影级写实人像摄影，85mm定焦镜头，真实皮肤质感，自然景深与柔美布光，8K超清",
         "photorealistic portrait photography, 85mm lens, realistic skin texture, cinematic lighting, 8k",
     ),
-    "韩系半厚涂插画": (
+    "Korean semi-realistic illustration": (
         "韩系唯美半厚涂角色立绘，细腻丝滑高光，柔美体积感，高级色彩搭配",
         "semi-realistic anime character art, smooth rendering, luminous highlights, refined color palette",
     ),
-    "干净角色设定图": (
+    "clean character sheet": (
         "游戏角色立绘设定图，干净浅灰/纯白背景，轮廓清晰，服装材质与褶皱细节丰富",
         "character design reference sheet, clean light background, crisp silhouette, detailed fabric folds",
     ),
 }
+DEFAULT_STYLE = "HD anime"
+
+# 旧版（中文选项值）保存的工作流仍可运行
+LEGACY_OPTION_ALIASES = {
+    "原图尺寸": RESIZE_ORIGINAL,
+    "指定尺寸（居中裁剪）": RESIZE_CROP,
+    "指定尺寸（留白填充）": RESIZE_PAD,
+    "高清日系动漫": "HD anime",
+    "写实摄影人像": "photorealistic portrait",
+    "韩系半厚涂插画": "Korean semi-realistic illustration",
+    "干净角色设定图": "clean character sheet",
+}
+
+
+def _option(value: str | None) -> str | None:
+    return LEGACY_OPTION_ALIASES.get(value, value) if isinstance(value, str) else value
+
+
+def _validate_option(value, options) -> bool | str:
+    # 连线输入在校验阶段为 None，交给执行阶段处理
+    if value is None or _option(value) in options:
+        return True
+    return f"invalid value {value!r}; expected one of {list(options)}"
 
 
 def _pil_to_comfy_tensor(img: Image.Image):
@@ -47,7 +70,7 @@ def _pil_to_comfy_tensor(img: Image.Image):
 
 def _load_pil_image(
     rel_path: str,
-    resize_mode: str = "原图尺寸",
+    resize_mode: str = RESIZE_ORIGINAL,
     width: int = 1024,
     height: int = 1280,
     flip_horizontal: bool = False,
@@ -60,12 +83,13 @@ def _load_pil_image(
     if flip_horizontal:
         img = ImageOps.mirror(img)
 
+    resize_mode = _option(resize_mode)
     target_w = max(64, int(width))
     target_h = max(64, int(height))
 
-    if resize_mode == "指定尺寸（居中裁剪）":
+    if resize_mode == RESIZE_CROP:
         img = ImageOps.fit(img, (target_w, target_h), method=Image.Resampling.LANCZOS)
-    elif resize_mode == "指定尺寸（留白填充）":
+    elif resize_mode == RESIZE_PAD:
         img = ImageOps.pad(
             img,
             (target_w, target_h),
@@ -82,7 +106,7 @@ def _build_pose_prompts(item: dict) -> tuple[str, str]:
     cat = item.get("分类", "")
     angle = item.get("角度", "正面")
     zh = f"{angle}视角，动作：{title}（{system}·{cat}）"
-    en = f"{angle} view, pose: {title} ({cat})"
+    en = f"{term_en(angle).lower()} view, pose: {title_en('pose', item)} ({term_en(cat).lower()})"
     return zh, en
 
 
@@ -90,7 +114,7 @@ def _build_costume_prompts(item: dict) -> tuple[str, str]:
     title = item.get("服装名称") or item.get("标题") or ""
     cat = item.get("分类", "")
     tags = "、".join(item.get("标签", [])[:8])
-    desc_en = item.get("关键词", "") or title
+    desc_en = item.get("关键词", "") or title_en("costume", item)
     zh = f"身穿{cat}：{title}" + (f"（细节：{tags}）" if tags else "")
     return zh, desc_en
 
@@ -101,7 +125,7 @@ def _build_portrait_prompts(item: dict) -> tuple[str, str]:
     hair_len = item.get("发长", "")
     hair_style = item.get("发型名称") or item.get("发型") or ""
     zh = f"人物面部与发型：{hair_len}、{hair_style}（{section}，{title}）"
-    en = f"character hairstyle and face reference: {hair_len}, {hair_style}"
+    en = f"character hairstyle and face reference: {term_en(hair_len).lower()}, {title_en('portrait', item)}"
     return zh, en
 
 
@@ -124,7 +148,7 @@ class PoseGalleryNode:
                     "STRING",
                     {"default": "full_single_P001_front", "multiline": False},
                 ),
-                "resize_mode": (RESIZE_MODES, {"default": "原图尺寸"}),
+                "resize_mode": (RESIZE_MODES, {"default": RESIZE_ORIGINAL}),
                 "width": ("INT", {"default": 1024, "min": 64, "max": 4096, "step": 8}),
                 "height": ("INT", {"default": 1280, "min": 64, "max": 4096, "step": 8}),
                 "flip_horizontal": ("BOOLEAN", {"default": False}),
@@ -135,14 +159,18 @@ class PoseGalleryNode:
         }
 
     RETURN_TYPES = ("IMAGE", "STRING", "STRING")
-    RETURN_NAMES = ("姿势图", "图片ID", "姿势提示词")
+    RETURN_NAMES = ("pose_image", "image_id", "pose_prompt")
     FUNCTION = "load_pose"
-    CATEGORY = "AI角色三合一参考图集"
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, resize_mode=None):
+        return _validate_option(resize_mode, RESIZE_MODES)
+    CATEGORY = "AI Character Reference (3-in-1)"
 
     def load_pose(
         self,
         image_id: str = "full_single_P001_front",
-        resize_mode: str = "原图尺寸",
+        resize_mode: str = RESIZE_ORIGINAL,
         width: int = 1024,
         height: int = 1280,
         flip_horizontal: bool = False,
@@ -156,8 +184,8 @@ class PoseGalleryNode:
             height=height,
             flip_horizontal=flip_horizontal,
         )
-        zh_prompt, _ = _build_pose_prompts(item)
-        return (_pil_to_comfy_tensor(pil_img), item["id"], zh_prompt)
+        _, en_prompt = _build_pose_prompts(item)
+        return (_pil_to_comfy_tensor(pil_img), item["id"], en_prompt)
 
 
 class CostumeGalleryNode:
@@ -168,7 +196,7 @@ class CostumeGalleryNode:
         return {
             "required": {
                 "image_id": ("STRING", {"default": "SPR-0001", "multiline": False}),
-                "resize_mode": (RESIZE_MODES, {"default": "原图尺寸"}),
+                "resize_mode": (RESIZE_MODES, {"default": RESIZE_ORIGINAL}),
                 "width": ("INT", {"default": 1024, "min": 64, "max": 4096, "step": 8}),
                 "height": ("INT", {"default": 1280, "min": 64, "max": 4096, "step": 8}),
                 "flip_horizontal": ("BOOLEAN", {"default": False}),
@@ -177,14 +205,18 @@ class CostumeGalleryNode:
         }
 
     RETURN_TYPES = ("IMAGE", "STRING", "STRING", "STRING")
-    RETURN_NAMES = ("服装图", "图片ID", "中文服装描述", "英文服装Prompt")
+    RETURN_NAMES = ("costume_image", "image_id", "costume_prompt_zh", "costume_prompt_en")
     FUNCTION = "load_costume"
-    CATEGORY = "AI角色三合一参考图集"
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, resize_mode=None):
+        return _validate_option(resize_mode, RESIZE_MODES)
+    CATEGORY = "AI Character Reference (3-in-1)"
 
     def load_costume(
         self,
         image_id: str = "SPR-0001",
-        resize_mode: str = "原图尺寸",
+        resize_mode: str = RESIZE_ORIGINAL,
         width: int = 1024,
         height: int = 1280,
         flip_horizontal: bool = False,
@@ -210,7 +242,7 @@ class PortraitGalleryNode:
         return {
             "required": {
                 "image_id": ("STRING", {"default": "f71f980dde3", "multiline": False}),
-                "resize_mode": (RESIZE_MODES, {"default": "原图尺寸"}),
+                "resize_mode": (RESIZE_MODES, {"default": RESIZE_ORIGINAL}),
                 "width": ("INT", {"default": 1024, "min": 64, "max": 4096, "step": 8}),
                 "height": ("INT", {"default": 1280, "min": 64, "max": 4096, "step": 8}),
                 "flip_horizontal": ("BOOLEAN", {"default": False}),
@@ -218,14 +250,18 @@ class PortraitGalleryNode:
         }
 
     RETURN_TYPES = ("IMAGE", "STRING", "STRING")
-    RETURN_NAMES = ("人像图", "图片ID", "人像发型描述")
+    RETURN_NAMES = ("portrait_image", "image_id", "hairstyle_prompt")
     FUNCTION = "load_portrait"
-    CATEGORY = "AI角色三合一参考图集"
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, resize_mode=None):
+        return _validate_option(resize_mode, RESIZE_MODES)
+    CATEGORY = "AI Character Reference (3-in-1)"
 
     def load_portrait(
         self,
         image_id: str = "f71f980dde3",
-        resize_mode: str = "原图尺寸",
+        resize_mode: str = RESIZE_ORIGINAL,
         width: int = 1024,
         height: int = 1280,
         flip_horizontal: bool = False,
@@ -238,8 +274,8 @@ class PortraitGalleryNode:
             height=height,
             flip_horizontal=flip_horizontal,
         )
-        zh_prompt, _ = _build_portrait_prompts(item)
-        return (_pil_to_comfy_tensor(pil_img), item["id"], zh_prompt)
+        _, en_prompt = _build_portrait_prompts(item)
+        return (_pil_to_comfy_tensor(pil_img), item["id"], en_prompt)
 
 
 class CharacterRecipeNode:
@@ -260,17 +296,17 @@ class CharacterRecipeNode:
                 ),
                 "style_preset": (
                     list(STYLE_PRESETS.keys()),
-                    {"default": "高清日系动漫"},
+                    {"default": DEFAULT_STYLE},
                 ),
                 "extra_prompt": (
                     "STRING",
                     {
                         "default": "",
                         "multiline": True,
-                        "placeholder": "可选补充提示词（例如：银色双眸、教室窗边逆光、微风吹拂发丝）",
+                        "placeholder": "Optional extra prompt (e.g. silver eyes, backlit by a classroom window, hair in the breeze)",
                     },
                 ),
-                "resize_mode": (RESIZE_MODES, {"default": "指定尺寸（居中裁剪）"}),
+                "resize_mode": (RESIZE_MODES, {"default": RESIZE_CROP}),
                 "width": ("INT", {"default": 1024, "min": 64, "max": 4096, "step": 8}),
                 "height": ("INT", {"default": 1280, "min": 64, "max": 4096, "step": 8}),
                 "flip_pose_horizontal": ("BOOLEAN", {"default": False}),
@@ -283,24 +319,29 @@ class CharacterRecipeNode:
 
     RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "IMAGE", "STRING", "STRING")
     RETURN_NAMES = (
-        "人像图",
-        "服装图",
-        "姿势图",
-        "三合一拼图",
-        "中文合成Prompt",
-        "英文合成Prompt",
+        "portrait_image",
+        "costume_image",
+        "pose_image",
+        "composite_3in1",
+        "prompt_zh",
+        "prompt_en",
     )
     FUNCTION = "build_recipe"
-    CATEGORY = "AI角色三合一参考图集"
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, resize_mode=None, style_preset=None):
+        ok = _validate_option(resize_mode, RESIZE_MODES)
+        return ok if ok is not True else _validate_option(style_preset, STYLE_PRESETS)
+    CATEGORY = "AI Character Reference (3-in-1)"
 
     def build_recipe(
         self,
         portrait_id: str = "f71f980dde3",
         costume_id: str = "SPR-0001",
         pose_id: str = "full_single_P001_front",
-        style_preset: str = "高清日系动漫",
+        style_preset: str = DEFAULT_STYLE,
         extra_prompt: str = "",
-        resize_mode: str = "指定尺寸（居中裁剪）",
+        resize_mode: str = RESIZE_CROP,
         width: int = 1024,
         height: int = 1280,
         flip_pose_horizontal: bool = False,
@@ -347,7 +388,7 @@ class CharacterRecipeNode:
         costume_zh, costume_en = _build_costume_prompts(costume_item)
         pose_zh, pose_en = _build_pose_prompts(pose_item)
         style_zh, style_en = STYLE_PRESETS.get(
-            style_preset, STYLE_PRESETS["高清日系动漫"]
+            _option(style_preset), STYLE_PRESETS[DEFAULT_STYLE]
         )
 
         extra_clean = (extra_prompt or "").strip()
@@ -390,8 +431,8 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "PoseGalleryNode": "AI 姿势参考图 (Pose Gallery)",
-    "CostumeGalleryNode": "AI 服装参考图 (Costume Gallery)",
-    "PortraitGalleryNode": "AI 人像参考图 (Portrait Gallery)",
-    "CharacterRecipeNode": "AI 角色三合一合成配方 (3-in-1 Recipe)",
+    "PoseGalleryNode": "AI Pose Reference",
+    "CostumeGalleryNode": "AI Costume Reference",
+    "PortraitGalleryNode": "AI Portrait Reference",
+    "CharacterRecipeNode": "AI Character 3-in-1 Recipe",
 }

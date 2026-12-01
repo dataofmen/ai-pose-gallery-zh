@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import io
 import logging
+import re
 import urllib.request
 from pathlib import Path
 
@@ -43,6 +44,41 @@ def load_library(lib: str) -> list[dict]:
                 with open(DATA_DIR / name, encoding="utf-8") as f:
                     _CACHE[lib] += json.load(f)
     return _CACHE[lib]
+
+
+_LABELS: dict[str, dict[str, dict[str, str]]] = {}
+LABEL_LANGS = ("en", "th")
+
+
+def load_labels(lang: str = "en") -> dict[str, dict[str, str]]:
+    """data/i18n/<lang>/ 的显示标签（poses 以去掉视角后缀的 id 为键，costumes 以 id 为键，terms 以中文原词为键）。"""
+    if lang not in LABEL_LANGS:
+        raise ValueError(f"unsupported language: {lang}")
+    if lang not in _LABELS:
+        base = DATA_DIR / "i18n" / lang
+        _LABELS[lang] = {
+            name: json.loads((base / f"{name}.json").read_text(encoding="utf-8")) if (base / f"{name}.json").exists() else {}
+            for name in ("poses", "costumes", "terms")
+        }
+    return _LABELS[lang]
+
+
+def pose_key(item_id: str) -> str:
+    return re.sub(r"_(front|high|low|side|diag)$", "", item_id or "")
+
+
+def term_en(value: str) -> str:
+    """中文分类/标签 → 英文；没有译名时原样返回。"""
+    return load_labels("en")["terms"].get(value, value) if value else value
+
+
+def title_en(lib: str, item: dict) -> str:
+    labels = load_labels("en")
+    if lib == "pose":
+        return labels["poses"].get(pose_key(item.get("id", ""))) or item.get("姿势名称", "")
+    if lib == "costume":
+        return labels["costumes"].get(item.get("id", "")) or item.get("服装名称", "")
+    return term_en(item.get("发型名称", "")) or term_en(item.get("标题", ""))
 
 
 def find_item(lib: str, item_id: str) -> dict:
@@ -139,6 +175,16 @@ def register_routes() -> None:
             items = load_library(lib)
             return web.json_response(
                 {"library": lib, "count": len(items), "items": items},
+                headers={"Cache-Control": "public, max-age=300"},
+            )
+        except Exception as exc:
+            return web.json_response({"error": str(exc)}, status=400)
+
+    @routes.get("/pose_character_atlas/labels")
+    async def get_labels(request):
+        try:
+            return web.json_response(
+                load_labels(request.query.get("lang", "en")),
                 headers={"Cache-Control": "public, max-age=300"},
             )
         except Exception as exc:

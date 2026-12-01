@@ -73,11 +73,11 @@
 > 不依赖原图库、可审查许可的自制姿势参考（本地 AI 生成 + Depth Anything V2 Small 深度图）见 [自制姿势参考](docs/custom-references.md)。
 
 ### 3. ComfyUI 原生自定义节点插件（`comfyui_plugin/`）
-将本仓库克隆到 `ComfyUI/custom_nodes/ai-pose-gallery-zh` 后，ComfyUI 画布右键菜单 **「AI角色三合一参考图集」** 下自动提供 4 个节点：
-- **AI 姿势参考图 (`PoseGalleryNode`)**：输出 `姿势图 (IMAGE)`、`图片ID`、`姿势提示词`（支持 `use_depth` 开关一键切换输出素体白模或深度图）
-- **AI 服装参考图 (`CostumeGalleryNode`)**：输出 `服装图 (IMAGE)`、`图片ID`、`中文服装描述`、`英文服装Prompt`
-- **AI 人像参考图 (`PortraitGalleryNode`)**：输出 `人像图 (IMAGE)`、`图片ID`、`人像发型描述`
-- **AI 角色三合一合成配方 (`CharacterRecipeNode`)**：单节点同时输出 `人像图`、`服装图`、`姿势图（支持 use_depth 深度图切换）`、`三合一拼图` 以及自动组装的 `中文合成Prompt` 与 `英文合成Prompt`，并内置 **6,162 条中文可视化弹窗选图器（含 🌗 深度图预览开关）**与节点内实时缩略图预览。
+将本仓库克隆到 `ComfyUI/custom_nodes/ai-pose-gallery-zh` 后，ComfyUI 画布右键菜单 **「AI Character Reference (3-in-1)」**（界面为英文）下自动提供 4 个节点：
+- **AI Pose Reference (`PoseGalleryNode`)**：输出 `pose_image (IMAGE)`、`image_id`、`pose_prompt`（英文；支持 `use_depth` 开关一键切换输出素体白模或深度图）
+- **AI Costume Reference (`CostumeGalleryNode`)**：输出 `costume_image (IMAGE)`、`image_id`、`costume_prompt_zh`、`costume_prompt_en`
+- **AI Portrait Reference (`PortraitGalleryNode`)**：输出 `portrait_image (IMAGE)`、`image_id`、`hairstyle_prompt`（英文）
+- **AI Character 3-in-1 Recipe (`CharacterRecipeNode`)**：单节点同时输出 `portrait_image`、`costume_image`、`pose_image`（支持 use_depth 深度图切换）、`composite_3in1` 以及自动组装的 `prompt_zh` 与 `prompt_en`，并内置可视化弹窗选图器（英文界面与英文标题，含 🌗 深度图预览开关）与节点内实时缩略图预览。旧工作流中的中文选项值（如 `原图尺寸`、`高清日系动漫`）仍可运行。
 
 
 ### 4. 界面语言：中文（默认）/ English / ไทย
@@ -114,9 +114,9 @@ git clone --depth 1 https://github.com/anhao/ai-pose-gallery-zh.git
 ```
 
 重启 ComfyUI 后：
-1. 在画布空白处右键 → **新建节点** → **AI角色三合一参考图集**；
-2. 选择 **「AI 角色三合一合成配方 (3-in-1 Recipe)」** 或单个姿势 / 服装 / 人像节点；
-3. 点击节点上的 **「🎨 打开三合一选图器 (6,162张)」** 按钮（或直接点击节点上的缩略图），即可在弹窗中按分类、视角、发长筛选或中文搜索，一键填入节点并输出 `IMAGE` 张量与中英文 Prompt。
+1. 在画布空白处右键 → **Add Node** → **AI Character Reference (3-in-1)**；
+2. 选择 **「AI Character 3-in-1 Recipe」** 或单个 AI Pose / Costume / Portrait Reference 节点；
+3. 点击节点上的 **「🎨 Open 3-in-1 picker」** 按钮（或直接点击节点上的缩略图），即可在弹窗中按分类、视角、发长筛选或中英文搜索，一键填入节点并输出 `IMAGE` 张量与中英文 Prompt。
 
 ### 模式 B：从 Web 合成台直连本地 ComfyUI API
 
