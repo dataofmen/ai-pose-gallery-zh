@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { detectLang, poseKey, t } from '../src/i18n'
 import en from '../src/i18n/locales/en'
@@ -58,7 +58,9 @@ test('every UI string has an English and a Thai translation with the same placeh
 })
 
 test('data labels cover every pose, costume and term, keyed by the existing ids', () => {
-  const poses = readJson<{ id: string; 体系: string; 分类: string; 角度: string }[]>('data/pose-zh.json')
+  const poses = ['pose-zh', 'pose-custom-zh']
+    .filter((f) => f === 'pose-zh' || existsSync(join(root, `data/${f}.json`)))
+    .flatMap((f) => readJson<{ id: string; 体系: string; 分类: string; 角度: string }[]>(`data/${f}.json`))
   const costumes = ['costume-zh', 'costume-anime-zh', 'costume-gia-anime-zh', 'costume-shisei-zh'].flatMap((f) =>
     readJson<{ id: string; 分类: string; 标签: string[]; 一级分类?: string; views?: { label: string }[] }[]>(`data/${f}.json`)
   )

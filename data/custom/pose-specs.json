@@ -1,0 +1,147 @@
+{
+  "体系": "自制参考・AI生成",
+  "note": "自制姿势参考：由本地模型从文字生成（不以任何第三方图库图片为输入），每张图的模型、种子、提示词记录在 pose-provenance.json。",
+  "styles": {
+    "mannequin": {
+      "prompt": "full body photo of a smooth matte light grey life-size artist mannequin figure with visible joints, smooth featureless oval head without face, no hair, no clothes, {pose}, {angle}, entire body visible from head to feet, centered, plain white seamless studio background, soft even lighting",
+      "negative": "human skin, realistic face, eyes, mouth, hair, clothing, shoes, text, watermark, logo, cropped, out of frame, multiple figures, extra limbs, cluttered background, egg, ball, pedestal, display stand, base plate"
+    },
+    "human": {
+      "prompt": "full body studio photo of an adult person wearing a plain fitted light grey long-sleeve top and plain grey leggings, short dark hair, {pose}, {angle}, entire body visible from head to feet, centered, plain light grey seamless background, soft even lighting",
+      "negative": "text, watermark, logo, cropped, out of frame, multiple people, extra limbs, extra fingers, deformed hands, patterned clothing, cluttered background, pedestal"
+    }
+  },
+  "angles": {
+    "正面": {
+      "key": "front",
+      "prompt": "front view, facing the camera"
+    },
+    "斜侧": {
+      "key": "diag",
+      "prompt": "three-quarter view, body turned 45 degrees"
+    },
+    "侧面": {
+      "key": "side",
+      "prompt": "side profile view"
+    },
+    "俯视": {
+      "key": "high",
+      "prompt": "high angle shot from above"
+    },
+    "仰视": {
+      "key": "low",
+      "prompt": "low angle shot from below"
+    }
+  },
+  "poses": [
+    {
+      "number": "C001",
+      "分类": "站姿",
+      "姿势名称": "站立・单手看手机",
+      "pose": "standing relaxed, looking down at a smartphone held in the right hand at chest height",
+      "angles": [
+        "正面",
+        "斜侧"
+      ]
+    },
+    {
+      "number": "C002",
+      "分类": "站姿",
+      "姿势名称": "站立・双手捧碗",
+      "pose": "standing, holding a bowl with both hands in front of the chest",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C003",
+      "分类": "站姿",
+      "姿势名称": "站立・挥手打招呼",
+      "pose": "standing, right arm raised high waving hello, left arm relaxed",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C004",
+      "分类": "站姿",
+      "姿势名称": "站立・竖大拇指",
+      "pose": "standing, right hand giving a thumbs up at shoulder height",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C005",
+      "分类": "站姿",
+      "姿势名称": "站立・双臂交叉",
+      "pose": "standing confidently with both arms crossed over the chest",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C006",
+      "分类": "站姿",
+      "姿势名称": "站立・手指前方",
+      "pose": "standing, right arm extended pointing forward to the side",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C007",
+      "分类": "站姿",
+      "姿势名称": "站立・双手提箱子",
+      "pose": "standing, carrying a cardboard box with both hands in front of the body",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C008",
+      "分类": "站姿",
+      "姿势名称": "行走・迈步",
+      "pose": "walking mid-stride, left leg forward, arms swinging naturally",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C009",
+      "分类": "坐姿",
+      "姿势名称": "坐椅子・用筷子吃饭",
+      "pose": "sitting on a simple stool, holding chopsticks near the mouth with the right hand and a bowl in the left hand",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C010",
+      "分类": "坐姿",
+      "姿势名称": "坐凳・跷腿看手机",
+      "pose": "sitting back on a simple box seat with legs crossed, looking at a smartphone held in both hands",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C011",
+      "分类": "跳跃",
+      "姿势名称": "跳跃・双臂高举",
+      "pose": "jumping in the air with joy, both arms raised overhead, knees bent",
+      "angles": [
+        "正面"
+      ]
+    },
+    {
+      "number": "C012",
+      "分类": "站姿",
+      "姿势名称": "站立・双手比心",
+      "pose": "standing, both hands forming a heart shape in front of the chest",
+      "angles": [
+        "正面"
+      ]
+    }
+  ]
+}

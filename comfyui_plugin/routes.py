@@ -34,6 +34,10 @@ def load_library(lib: str) -> list[dict]:
             raise FileNotFoundError(f"未找到数据文件: {fp}")
         with open(fp, encoding="utf-8") as f:
             _CACHE[lib] = json.load(f)
+        custom_poses = DATA_DIR / "pose-custom-zh.json"
+        if lib == "pose" and custom_poses.exists():
+            with open(custom_poses, encoding="utf-8") as f:
+                _CACHE[lib] += json.load(f)  # 追加在末尾，保持未知 ID 回退到原第一条
         if lib == "costume":
             for name in ("costume-anime-zh.json", "costume-gia-anime-zh.json", "costume-shisei-zh.json"):
                 with open(DATA_DIR / name, encoding="utf-8") as f:

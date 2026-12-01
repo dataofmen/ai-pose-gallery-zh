@@ -1,5 +1,9 @@
 export interface PoseItem {
-  source?: 'upload'
+  /** custom：scripts/custom_poses.py 生成的自制参考（来源记录见 data/custom/pose-provenance.json） */
+  source?: 'upload' | 'custom'
+  /** 自制参考的生成模型许可证；UNVERIFIED 表示尚未审查 */
+  许可?: string
+  模型?: string
   /** 是否使用灰阶深度图（Depth Map）代替素体白模 */
   useDepth?: boolean
   id: string

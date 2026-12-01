@@ -1,0 +1,13 @@
+{
+  "1": { "class_type": "LoadImage", "_meta": { "title": "姿势深度图" }, "inputs": { "image": "pose_depth.png" } },
+  "2": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "RealVisXL_V5.0_fp16.safetensors" } },
+  "3": { "class_type": "ControlNetLoader", "inputs": { "control_net_name": "xinsir-union-sdxl-promax.safetensors" } },
+  "4": { "class_type": "CLIPTextEncode", "_meta": { "title": "正向提示词" }, "inputs": { "text": "a delivery rider in a mint green jacket smiling, full body, city street, natural light, photo", "clip": ["2", 1] } },
+  "5": { "class_type": "CLIPTextEncode", "_meta": { "title": "反向提示词" }, "inputs": { "text": "text, watermark, logo, deformed hands, extra fingers, cropped, blurry", "clip": ["2", 1] } },
+  "6": { "class_type": "SetUnionControlNetType", "inputs": { "control_net": ["3", 0], "type": "depth" } },
+  "7": { "class_type": "ControlNetApplyAdvanced", "inputs": { "positive": ["4", 0], "negative": ["5", 0], "control_net": ["6", 0], "image": ["1", 0], "strength": 0.75, "start_percent": 0.0, "end_percent": 0.8, "vae": ["2", 2] } },
+  "8": { "class_type": "EmptyLatentImage", "inputs": { "width": 896, "height": 1152, "batch_size": 1 } },
+  "9": { "class_type": "KSampler", "inputs": { "model": ["2", 0], "positive": ["7", 0], "negative": ["7", 1], "latent_image": ["8", 0], "seed": 42, "steps": 28, "cfg": 5.5, "sampler_name": "dpmpp_2m", "scheduler": "karras", "denoise": 1.0 } },
+  "10": { "class_type": "VAEDecode", "inputs": { "samples": ["9", 0], "vae": ["2", 2] } },
+  "11": { "class_type": "SaveImage", "inputs": { "images": ["10", 0], "filename_prefix": "pose_depth_controlnet" } }
+}

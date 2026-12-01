@@ -3,7 +3,10 @@ import type { CostumeItem, PortraitItem, PoseGroup, PoseItem } from '@/types/gal
 
 export const ANGLES = ['正面', '俯视', '仰视', '侧面', '斜侧'] as const
 
+export const CUSTOM_POSE_SYSTEM = '自制参考・AI生成'
+
 export const PREFERRED_POSE_LINE_ORDER = [
+  CUSTOM_POSE_SYSTEM,
   '全身单人・标准系',
   '上半身单人',
   '全身单人・性感系',
@@ -78,10 +81,12 @@ export const posesQuery = queryOptions({
   queryKey: ['gallery', 'poses'],
   staleTime: Infinity,
   queryFn: async () => {
-    const res = await fetch('/data/pose-zh.json')
+    const [res, custom] = await Promise.all([fetch('/data/pose-zh.json'), fetch('/data/pose-custom-zh.json')])
     if (!res.ok) throw new Error(`加载姿势数据失败: HTTP ${res.status}`)
     const data = (await res.json()) as PoseItem[]
-    return buildPoseGroups(data)
+    // 自制参考为可选数据：未生成（404）时只显示原图库
+    const customData = custom.ok ? ((await custom.json()) as PoseItem[]) : []
+    return buildPoseGroups([...customData, ...data])
   },
 })
 

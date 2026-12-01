@@ -349,15 +349,23 @@ export async function stitchRecipeCanvas(recipe: RecipeState): Promise<string> {
 // 将本地相对路径自动解析为公网可访问的 HTTPS URL
 // - 若当前站点已部署在公网 HTTPS 域名，优先使用当前站点 URL
 // - 若在 localhost 本地开发，自动映射为三大图库对应的 Cloudflare Pages 公网源站 CDN URL
+function isPublicHttpsSite(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    !['localhost', '127.0.0.1'].includes(window.location.hostname)
+  )
+}
+
+function isSelfHostedOnlyPath(src: string): boolean {
+  return /^\/?(img|thumbs)\/(depth\/)?custom\//.test(src)
+}
+
 export function toPublicHttpsUrl(src: string): string {
   if (/^https?:\/\//i.test(src) || src.startsWith('data:')) return src
   const clean = src.replace(/^\/+/, '')
 
-  if (
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    !['localhost', '127.0.0.1'].includes(window.location.hostname)
-  ) {
+  if (isPublicHttpsSite()) {
     return `${window.location.origin}/${clean}`
   }
 
@@ -1594,6 +1602,8 @@ export async function generateCharacterImage(params: {
   // 3) 或者使用 Gemini Native 原生接口 / OpenAI multipart/form-data 模式
   const needBase64 =
     config.imagePassMode === 'base64' ||
+    // 自制参考只存在于本仓库，本地开发时没有可映射的公网源站
+    (!isPublicHttpsSite() && rawSources.some(isSelfHostedOnlyPath)) ||
     config.sendStitchedSheet ||
     (provider === 'gemini' && config.geminiParams.endpointMode === 'native') ||
     (provider === 'gpt' && config.gptParams.endpointMode === 'images_edits')
